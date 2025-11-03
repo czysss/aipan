@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="net.cloud.mapper.AccountFileMapper">
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="net.cloud.model.AccountFileDO">
+        <id column="id" property="id" />
+        <result column="account_id" property="accountId" />
+        <result column="is_dir" property="isDir" />
+        <result column="parent_id" property="parentId" />
+        <result column="file_id" property="fileId" />
+        <result column="file_name" property="fileName" />
+        <result column="file_type" property="fileType" />
+        <result column="file_suffix" property="fileSuffix" />
+        <result column="file_size" property="fileSize" />
+        <result column="del" property="del" />
+        <result column="del_time" property="delTime" />
+        <result column="gmt_modified" property="gmtModified" />
+        <result column="gmt_create" property="gmtCreate" />
+    </resultMap>
+
+    <!-- 通用查询结果列 -->
+    <sql id="Base_Column_List">
+        id, account_id, is_dir, parent_id, file_id, file_name, file_type, file_suffix, file_size, del, del_time, gmt_modified, gmt_create
+    </sql>
+
+    <!--批量插入-->
+    <insert id="insertBatch" parameterType="java.util.List">
+        INSERT INTO account_file (id,account_id, is_dir, parent_id, file_id, file_name, file_type, file_suffix, file_size, del, del_time)
+        VALUES
+        <foreach collection="list" item="item" separator=",">
+            (#{item.id},#{item.accountId}, #{item.isDir}, #{item.parentId}, #{item.fileId}, #{item.fileName}, #{item.fileType},
+            #{item.fileSuffix}, #{item.fileSize}, #{item.del}, #{item.delTime})
+        </foreach>
+
+    </insert>
+
+
+    <!--查询被删除的文件，根据accountid-->
+    <select id="selectRecycleFiles" resultType="net.cloud.model.AccountFileDO">
+        SELECT * FROM account_file WHERE account_id = #{accountId} AND del = 1
+        <if test="fileIdList != null">
+            and id in
+            <foreach collection="fileIdList" item="item" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+    </select>
+
+    <!--查询被删除的文件，根据accountid-->
+    <select id="deleteRecycleFile" resultType="net.cloud.model.AccountFileDO">
+        delete FROM account_file WHERE account_id = #{accountId} AND del = 1
+        <if test="fileIdList != null">
+            and id in
+            <foreach collection="fileIdList" item="item" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+    </select>
+
+
+    <!--更新回收站的文件名称-->
+    <update id="updateRecycleFileNameById">
+        UPDATE account_file SET file_name=#{fileName} WHERE id=#{id} and del=1
+    </update>
+
+    <!--批量还原回收站文件-->
+    <update id="restoreFiles" parameterType="java.util.List">
+        UPDATE account_file SET del=0  WHERE id IN
+        <foreach collection="allFileIds" item="item" open="(" separator="," close=")">
+            #{item}
+        </foreach>
+    </update>
+
+
+    <select id="selectRecycleChildFiles" resultType="net.cloud.model.AccountFileDO">
+        SELECT * FROM account_file WHERE parent_id = #{parentId} AND del = 1 and account_id=#{accountId}
+    </select>
+
+    <select id="selectChildFiles" resultType="net.cloud.model.AccountFileDO">
+        SELECT * FROM account_file WHERE parent_id = #{parentId} AND del = 0 and account_id=#{accountId}
+    </select>
+
+    <!--批量放入回收站-->
+    <update id="batchUpdateById" parameterType="java.util.List">
+        UPDATE account_file SET del=1  WHERE id IN
+        <foreach collection="list" item="item" open="(" separator="," close=")">
+            #{item}
+        </foreach>
+    </update>
+</mapper>
